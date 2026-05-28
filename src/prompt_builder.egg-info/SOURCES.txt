@@ -1,0 +1,16 @@
+README.md
+pyproject.toml
+src/prompt_builder/__init__.py
+src/prompt_builder/data.py
+src/prompt_builder/models.py
+src/prompt_builder/openai_service.py
+src/prompt_builder/prompting.py
+src/prompt_builder/web.py
+src/prompt_builder.egg-info/PKG-INFO
+src/prompt_builder.egg-info/SOURCES.txt
+src/prompt_builder.egg-info/dependency_links.txt
+src/prompt_builder.egg-info/requires.txt
+src/prompt_builder.egg-info/top_level.txt
+tests/test_data.py
+tests/test_prompting.py
+tests/test_web.py

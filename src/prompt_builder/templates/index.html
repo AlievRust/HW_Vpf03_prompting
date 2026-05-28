@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="app-layout">
+  <section class="hero panel">
+    <div>
+      <p class="eyebrow">OpenSpec • Flask • HTMX</p>
+      <h1>Prompt Builder для практики с LLM</h1>
+      <p class="lead">
+        Выбирайте готовый шаблон из <code>prompts.json</code> или вводите свой вопрос,
+        настраивайте поля промпта и отправляйте запрос в OpenAI без перезагрузки страницы.
+      </p>
+    </div>
+    <div class="hero-meta">
+      <div class="meta-card">
+        <span>Модель</span>
+        <strong>{{ config.get('OPENAI_MODEL', 'gpt-5.4-nano-2026-03-17') }}</strong>
+      </div>
+      <div class="meta-card">
+        <span>История</span>
+        <strong>не хранится</strong>
+      </div>
+      <div class="meta-card">
+        <span>Streaming</span>
+        <strong>выключен</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid-layout">
+    <form
+      class="panel form-panel"
+      method="post"
+      hx-post="{{ url_for('generate') }}"
+      hx-target="#result-panel"
+      hx-swap="innerHTML"
+      hx-indicator="#loading-indicator"
+    >
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Шаблон</p>
+          <h2>Собрать prompt</h2>
+        </div>
+        <span id="loading-indicator" class="loading-indicator">Генерация...</span>
+      </div>
+
+      <label class="input-group">
+        <span>Вариант вопроса</span>
+        <select id="template_id" name="template_id" class="control">
+          <option value="custom">Свой вопрос</option>
+          {% for template in templates %}
+          <option value="{{ template.id }}">#{{ template.id }} — {{ template.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="field-grid">
+        <div class="field-card">
+          <div class="field-topline">
+            <label class="field-toggle">
+              <input type="checkbox" name="include_question" checked>
+              <span>Включить</span>
+            </label>
+            <span class="field-name">Question</span>
+          </div>
+          <textarea id="question" name="question" class="control control-textarea" rows="4" placeholder="Введите свой вопрос или выберите готовый шаблон"></textarea>
+        </div>
+
+        <div class="field-card">
+          <div class="field-topline">
+            <label class="field-toggle">
+              <input type="checkbox" name="include_role" checked>
+              <span>Включить</span>
+            </label>
+            <span class="field-name">Role</span>
+          </div>
+          <textarea id="role" name="role" class="control control-textarea" rows="4"></textarea>
+        </div>
+
+        <div class="field-card">
+          <div class="field-topline">
+            <label class="field-toggle">
+              <input type="checkbox" name="include_context" checked>
+              <span>Включить</span>
+            </label>
+            <span class="field-name">Context</span>
+          </div>
+          <textarea id="context" name="context" class="control control-textarea" rows="4"></textarea>
+        </div>
+
+        <div class="field-card">
+          <div class="field-topline">
+            <label class="field-toggle">
+              <input type="checkbox" name="include_format" checked>
+              <span>Включить</span>
+            </label>
+            <span class="field-name">Format</span>
+          </div>
+          <textarea id="format" name="format" class="control control-textarea" rows="8"></textarea>
+        </div>
+
+        <div class="field-card">
+          <div class="field-topline">
+            <label class="field-toggle">
+              <input type="checkbox" name="include_test_input" checked>
+              <span>Включить</span>
+            </label>
+            <span class="field-name">Test input</span>
+          </div>
+          <textarea id="test_input" name="test_input" class="control control-textarea" rows="4"></textarea>
+        </div>
+      </div>
+
+      <div class="params-grid">
+        <label class="input-group">
+          <span>temperature</span>
+          <input
+            type="number"
+            name="temperature"
+            class="control"
+            min="0"
+            max="2"
+            step="0.1"
+            value="{{ default_temperature }}"
+          >
+        </label>
+
+        <label class="input-group">
+          <span>max_tokens</span>
+          <input
+            type="number"
+            name="max_tokens"
+            class="control"
+            min="1"
+            step="1"
+            value="{{ default_max_tokens }}"
+          >
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Сформировать ответ</button>
+        <button type="button" class="btn btn-secondary" onclick="resetPromptBuilder()">Очистить</button>
+      </div>
+    </form>
+
+    <aside class="panel result-shell">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Ответ</p>
+          <h2>Результат модели</h2>
+        </div>
+      </div>
+      <div id="result-panel">
+        {% include "partials/result.html" %}
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script id="prompt-catalog-data" type="application/json">{{ templates_payload | tojson }}</script>
+<script id="answer-format-data" type="application/json">{{ answer_format_text | tojson }}</script>
+{% endblock %}

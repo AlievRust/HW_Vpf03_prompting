@@ -1,0 +1,36 @@
+{% if error %}
+<article class="result-card result-card-error">
+  <h3>Ошибка</h3>
+  <p>{{ error }}</p>
+</article>
+{% elif response_text %}
+<article class="result-card result-card-success">
+  <div class="result-meta">
+    <span>Источник: {{ source_label }}</span>
+    <span>temperature: {{ temperature }}</span>
+    <span>max_tokens: {{ max_tokens }}</span>
+  </div>
+
+  <section class="result-block">
+    <h3>Ответ модели</h3>
+    <pre class="result-pre">{{ response_text }}</pre>
+  </section>
+
+  <details class="result-details">
+    <summary>Собранный prompt</summary>
+    <pre class="result-pre">{{ assembled_prompt }}</pre>
+  </details>
+
+  <div class="result-tags">
+    {% for field_name in selected_fields %}
+    <span class="tag">{{ field_name }}</span>
+    {% endfor %}
+  </div>
+</article>
+{% else %}
+<article class="result-card result-card-empty">
+  <h3>Пока пусто</h3>
+  <p>Здесь появится ответ модели после генерации. Можно начать со своего вопроса или выбрать готовый шаблон.</p>
+</article>
+{% endif %}
+
