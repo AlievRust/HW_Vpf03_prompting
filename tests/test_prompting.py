@@ -7,6 +7,7 @@ from prompt_builder.prompting import (
     FIELD_NAMES,
     assemble_prompt,
     build_custom_fields,
+    build_field_generation_prompt,
     resolve_prompt_draft,
     selected_fields_from_form,
 )
@@ -69,3 +70,35 @@ def test_selected_fields_default_to_all_when_nothing_is_checked() -> None:
 
     assert selected_fields_from_form({}) == FIELD_NAMES
 
+
+def test_build_field_generation_prompt_includes_examples_and_instructions() -> None:
+    """Single-field generation prompt should include prompts.json snippets."""
+
+    template = PromptTemplate(
+        id=1,
+        name="Example",
+        role="Template role",
+        context="Template context",
+        question="Template question",
+        format="Template format",
+        test_input="Template input",
+    )
+
+    prompt = build_field_generation_prompt(
+        "role",
+        question="напоминание пить воду",
+        templates=[template],
+        current_fields={
+            "role": "",
+            "context": "Текущий контекст",
+            "question": "напоминание пить воду",
+            "format": "Текущий формат",
+            "test_input": "",
+        },
+    )
+
+    assert "Поле для генерации: ROLE" in prompt
+    assert "Дай название профессии или роли" in prompt
+    assert "Примеры из prompts.json" in prompt
+    assert "Template role" in prompt
+    assert "Текущий контекст" in prompt

@@ -16,14 +16,6 @@
         <span>Модель</span>
         <strong>{{ config.get('OPENAI_MODEL', 'gpt-5.4-nano-2026-03-17') }}</strong>
       </div>
-      <div class="meta-card">
-        <span>История</span>
-        <strong>не хранится</strong>
-      </div>
-      <div class="meta-card">
-        <span>Streaming</span>
-        <strong>выключен</strong>
-      </div>
     </div>
   </section>
 
@@ -75,6 +67,11 @@
             <span class="field-name">Role</span>
           </div>
           <textarea id="role" name="role" class="control control-textarea" rows="4"></textarea>
+          <div class="field-actions">
+            <button type="button" class="btn btn-mini btn-secondary generate-field-btn" data-field="role">
+              Сгенерировать
+            </button>
+          </div>
         </div>
 
         <div class="field-card">
@@ -86,6 +83,11 @@
             <span class="field-name">Context</span>
           </div>
           <textarea id="context" name="context" class="control control-textarea" rows="4"></textarea>
+          <div class="field-actions">
+            <button type="button" class="btn btn-mini btn-secondary generate-field-btn" data-field="context">
+              Сгенерировать
+            </button>
+          </div>
         </div>
 
         <div class="field-card">
@@ -108,6 +110,11 @@
             <span class="field-name">Test input</span>
           </div>
           <textarea id="test_input" name="test_input" class="control control-textarea" rows="4"></textarea>
+          <div class="field-actions">
+            <button type="button" class="btn btn-mini btn-secondary generate-field-btn" data-field="test_input">
+              Сгенерировать
+            </button>
+          </div>
         </div>
       </div>
 

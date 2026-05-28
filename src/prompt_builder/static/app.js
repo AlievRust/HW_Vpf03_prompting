@@ -7,9 +7,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const answerFormatData = JSON.parse(document.getElementById("answer-format-data").textContent);
 
   const autoFieldIds = ["role", "context", "format", "test_input"];
+  const generateButtons = Array.from(document.querySelectorAll(".generate-field-btn"));
 
   function getField(id) {
     return document.getElementById(id);
+  }
+
+  function getCheckbox(fieldId) {
+    return document.querySelector(`input[type="checkbox"][name="include_${fieldId}"]`);
   }
 
   function setFieldValue(fieldId, value, generated = false) {
@@ -23,6 +28,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const field = event.target;
     field.dataset.userEdited = "true";
     field.dataset.generated = "false";
+  }
+
+  function syncGenerateButtonState(fieldId) {
+    const button = document.querySelector(`.generate-field-btn[data-field="${fieldId}"]`);
+    const checkbox = getCheckbox(fieldId);
+    if (!button || !checkbox) {
+      return;
+    }
+
+    button.disabled = !checkbox.checked;
+  }
+
+  function syncAllGenerateButtonStates() {
+    generateButtons.forEach((button) => {
+      syncGenerateButtonState(button.dataset.field);
+    });
   }
 
   function fillCustomFields(forceAll = false) {
@@ -73,6 +94,44 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll('input[type="checkbox"][name^="include_"]').forEach((checkbox) => {
       checkbox.checked = checked;
     });
+    syncAllGenerateButtonStates();
+  }
+
+  function collectFieldPayload(fieldId) {
+    const form = templateSelect.closest("form");
+    const formData = new FormData(form);
+    formData.append("field_name", fieldId);
+    return formData;
+  }
+
+  async function generateField(fieldId, button) {
+    if (button.disabled) {
+      return;
+    }
+
+    const originalLabel = button.textContent.trim();
+    button.disabled = true;
+    button.textContent = "Генерация...";
+
+    try {
+      const response = await fetch("/generate-field", {
+        method: "POST",
+        body: collectFieldPayload(fieldId),
+      });
+      const payload = await response.json();
+
+      if (!response.ok) {
+        throw new Error(payload.error || "Не удалось сгенерировать поле.");
+      }
+
+      setFieldValue(fieldId, payload.value, true);
+      getField(fieldId).focus();
+    } catch (error) {
+      window.alert(error.message);
+    } finally {
+      button.textContent = originalLabel;
+      syncGenerateButtonState(fieldId);
+    }
   }
 
   function resetPromptBuilder() {
@@ -90,7 +149,8 @@ document.addEventListener("DOMContentLoaded", () => {
     setAllCheckboxes(true);
     fillCustomFields(true);
     const resultPanel = document.getElementById("result-panel");
-    resultPanel.innerHTML = "<article class=\"result-card result-card-empty\"><h3>Пока пусто</h3><p>Здесь появится ответ модели после генерации. Можно начать со своего вопроса или выбрать готовый шаблон.</p></article>";
+    resultPanel.innerHTML =
+      '<article class="result-card result-card-empty"><h3>Пока пусто</h3><p>Здесь появится ответ модели после генерации. Можно начать со своего вопроса или выбрать готовый шаблон.</p></article>';
   }
 
   templateSelect.addEventListener("change", (event) => {
@@ -112,8 +172,23 @@ document.addEventListener("DOMContentLoaded", () => {
     getField(fieldId).addEventListener("input", markAsEdited);
   });
 
+  generateButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      generateField(button.dataset.field, button);
+    });
+  });
+
+  document.querySelectorAll('input[type="checkbox"][name^="include_"]').forEach((checkbox) => {
+    checkbox.addEventListener("change", () => {
+      const fieldId = checkbox.name.replace("include_", "");
+      syncGenerateButtonState(fieldId);
+    });
+  });
+
   applyTemplate("custom");
   setAllCheckboxes(true);
+  syncAllGenerateButtonStates();
 
   window.resetPromptBuilder = resetPromptBuilder;
 });
+

@@ -7,11 +7,18 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from flask import Flask, current_app, render_template, request
+from flask import Flask, current_app, jsonify, render_template, request
 
 from .data import load_prompt_catalog
 from .openai_service import OpenAIService
-from .prompting import assemble_prompt, format_model_response, resolve_prompt_draft, selected_fields_from_form
+from .prompting import (
+    FIELD_GENERATION_MAX_TOKENS,
+    assemble_prompt,
+    build_field_generation_prompt,
+    format_model_response,
+    resolve_prompt_draft,
+    selected_fields_from_form,
+)
 
 
 def _repo_root() -> Path:
@@ -65,6 +72,12 @@ def _result_context(
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
+
+
+def _parse_field_selection(form_data: Any, field_name: str) -> bool:
+    """Check whether a field is enabled in the submitted form."""
+
+    return form_data.get(f"include_{field_name}") == "on"
 
 
 def create_app(
@@ -207,6 +220,70 @@ def create_app(
                 temperature=temperature,
                 max_tokens=max_tokens,
             ),
+        )
+
+    @app.post("/generate-field")
+    def generate_field() -> Any:
+        """Generate a single prompt field and return it as JSON."""
+
+        prompt_catalog = current_app.config["PROMPT_CATALOG"]
+        field_name = (request.form.get("field_name") or "").strip()
+        if field_name not in FIELD_GENERATION_MAX_TOKENS:
+            return jsonify({"error": f"Unsupported field: {field_name}"}), 400
+
+        if not _parse_field_selection(request.form, field_name):
+            return jsonify({"error": "Field is disabled."}), 400
+
+        template_id = (request.form.get("template_id") or "custom").strip()
+        selected_template = None
+        if template_id and template_id != "custom":
+            try:
+                selected_template = prompt_catalog.template_by_id(int(template_id))
+            except ValueError:
+                selected_template = None
+
+        draft = resolve_prompt_draft(
+            request.form,
+            selected_template,
+            prompt_catalog.answer_format_text,
+        )
+        if not draft.fields["question"].strip():
+            return jsonify({"error": "Введите вопрос или выберите готовый шаблон."}), 400
+
+        temperature = _parse_temperature(
+            request.form.get("temperature"),
+            current_app.config["DEFAULT_TEMPERATURE"],
+        )
+
+        field_prompt = build_field_generation_prompt(
+            field_name,
+            question=draft.fields["question"],
+            templates=prompt_catalog.templates,
+            current_fields=draft.fields,
+            selected_template=selected_template,
+        )
+
+        llm_service = current_app.config.get("LLM_SERVICE")
+        if llm_service is None:
+            try:
+                llm_service = OpenAIService.from_env()
+            except RuntimeError as exc:
+                return jsonify({"error": str(exc)}), 500
+
+        try:
+            generated_value = llm_service.generate(
+                field_prompt,
+                temperature=temperature,
+                max_tokens=FIELD_GENERATION_MAX_TOKENS[field_name],
+            )
+        except Exception as exc:  # pragma: no cover - network and SDK failure path
+            return jsonify({"error": f"Не удалось сгенерировать поле: {exc}"}), 502
+
+        return jsonify(
+            {
+                "field_name": field_name,
+                "value": generated_value.strip(),
+            }
         )
 
     return app
